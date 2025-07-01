@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini 文字轉語音 (Bootstrap 5)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+
+        textarea.form-control {
+            resize: none;
+            overflow: hidden;
+            min-height: 48px;
+            max-height: 300px;
+            transition: height 0.1s;
+            border-radius: 0;
+        }
+
+        .card {
+            border-radius: 0;
+        }
+
+        .audio-result {
+            height: 55px;
+            background-color: #f1f3f4;
+        }
+
+        .playing-segment {
+            border: 2px solid #007bff !important;
+            background-color: #e7f3ff;
+        }
+
+        .play-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+
+
+        .segment-interval-input {
+            width: 80px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container mt-5">
+        <h1 class="text-left mb-4">Gemini 文字轉語音</h1>
+        <div class="row justify-content-center">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <div class="col-12 mb-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5>多段文字語音生成</h5>
+                                        <small class="text-muted">預設語音：新增段落時的預設語音設定</small>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <select id="voice-select" class="form-select" style="width: 150px;">
+                                            <!-- 選項將由JavaScript動態生成 -->
+                                        </select>
+                                        <button id="add-segment-btn" class="btn btn-outline-secondary"
+                                            onclick="addTextSegment()">
+                                            新增段落
+                                        </button>
+                                        <button id="generate-all-btn" class="btn btn-primary"
+                                            onclick="generateAllSpeech()">
+                                            <span id="spinner" class="spinner-border spinner-border-sm d-none"
+                                                role="status" aria-hidden="true"></span>
+                                            <span id="btn-text">生成全部</span>
+                                        </button>
+                                        <button id="play-all-btn" class="btn btn-success" onclick="togglePlayAll()">
+                                            <span id="play-spinner" class="spinner-border spinner-border-sm d-none"
+                                                role="status" aria-hidden="true"></span>
+                                            <span id="play-btn-text">播放全部</span>
+                                        </button>
+                                        <button id="export-btn" class="btn btn-info" onclick="exportCombinedAudio()">
+                                            <span id="export-spinner" class="spinner-border spinner-border-sm d-none"
+                                                role="status" aria-hidden="true"></span>
+                                            <span id="export-btn-text">匯出合併音頻</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="text-segments">
+                            <div class="text-segment mb-3" data-index="0">
+                                <div class="card">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h6 class="mb-0">段落 1</h6>
+                                        <div class="d-flex gap-2">
+                                            <button class="btn btn-sm btn-outline-secondary move-up-btn"
+                                                onclick="moveSegmentUp(0)" title="上移">
+                                                ↑
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-secondary move-down-btn"
+                                                onclick="moveSegmentDown(0)" title="下移">
+                                                ↓
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-primary"
+                                                onclick="generateSingleSpeech(0)">
+                                                <span class="single-spinner spinner-border spinner-border-sm d-none"
+                                                    role="status" aria-hidden="true"></span>
+                                                生成
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger" onclick="removeTextSegment(0)"
+                                                style="display: none;">
+                                                刪除
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="w-50">
+                                                    <select class="form-select voice-select-segment">
+                                                        <!-- 選項將由JavaScript動態生成 -->
+                                                    </select>
+                                                </div>
+                                                <div class="d-flex w-50 gap-2">
+                                                    <select class="form-select interval-type-select"
+                                                        onchange="toggleIntervalInput(this)">
+                                                        <option value="default">預設間隔</option>
+                                                        <option value="custom">自定義間隔（秒）</option>
+                                                        <option value="none">無間隔</option>
+                                                    </select>
+                                                    <input type="number"
+                                                        class="form-control segment-interval-input d-none" value="1.0"
+                                                        min="0" max="5" step="0.1">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <textarea class="form-control p-2" rows="3" placeholder="請輸入要轉換為語音的文字..."
+                                            oninput="autoResizeTextarea(this)">今天天氣真好</textarea>
+                                        <div class="audio-result d-none border-start border-end border-bottom"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"></script>
+    <script>
+        // 聲音選項數組
+        const voiceOptions = [
+            { "voice": "Zephyr", "description": "明亮" },
+            { "voice": "Puck", "description": "樂觀" },
+            { "voice": "Charon", "description": "知性" },
+            { "voice": "Kore", "description": "堅定" },
+            { "voice": "Fenrir", "description": "興奮" },
+            { "voice": "Leda", "description": "年輕" },
+            { "voice": "Orus", "description": "堅定" },
+            { "voice": "Aoede", "description": "輕快" },
+            { "voice": "Callirrhoe", "description": "隨和" },
+            { "voice": "Autonoe", "description": "明亮" },
+            { "voice": "Enceladus", "description": "輕柔" },
+            { "voice": "Iapetus", "description": "清晰" },
+            { "voice": "Umbriel", "description": "隨和" },
+            { "voice": "Algieba", "description": "順暢" },
+            { "voice": "Despina", "description": "順暢" },
+            { "voice": "Erinome", "description": "清晰" },
+            { "voice": "Algenib", "description": "粗糙" },
+            { "voice": "Rasalgethi", "description": "知性" },
+            { "voice": "Laomedeia", "description": "樂觀" },
+            { "voice": "Achernar", "description": "柔和" },
+            { "voice": "Alnilam", "description": "堅定" },
+            { "voice": "Schedar", "description": "平穩" },
+            { "voice": "Gacrux", "description": "成熟" },
+            { "voice": "Pulcherrima", "description": "積極" },
+            { "voice": "Achird", "description": "友善" },
+            { "voice": "Zubenelgenubi", "description": "輕鬆" },
+            { "voice": "Vindemiatrix", "description": "溫和" },
+            { "voice": "Sadachbia", "description": "活潑" },
+            { "voice": "Sadaltager", "description": "博學" },
+            { "voice": "Sulafat", "description": "溫暖" }
+        ];
+
+        const voiceSelect = document.getElementById('voice-select');
+        const generateAllBtn = document.getElementById('generate-all-btn');
+        const spinner = document.getElementById('spinner');
+        const btnText = document.getElementById('btn-text');
+        const playAllBtn = document.getElementById('play-all-btn');
+        const playSpinner = document.getElementById('play-spinner');
+        const playBtnText = document.getElementById('play-btn-text');
+        const exportBtn = document.getElementById('export-btn');
+        const exportSpinner = document.getElementById('export-spinner');
+        const exportBtnText = document.getElementById('export-btn-text');
+
+        // 播放狀態管理
+        let isPlaying = false;
+        let currentPlayingIndex = 0;
+        let playTimeout = null;
+        let countdownInterval = null;
+
+        // 生成聲音選項的HTML
+        function generateVoiceOptions(selectedVoice = 'Zephyr') {
+            return voiceOptions.map(option =>
+                `<option value="${option.voice}" ${selectedVoice === option.voice ? 'selected' : ''}>${option.description} - ${option.voice}</option>`
+            ).join('');
+        }
+
+        // 初始化聲音選擇器
+        function initializeVoiceSelectors() {
+            // 更新主要聲音選擇器
+            const mainVoiceSelect = document.getElementById('voice-select');
+            mainVoiceSelect.innerHTML = generateVoiceOptions('Zephyr');
+
+            // 更新所有段落的聲音選擇器
+            document.querySelectorAll('.voice-select-segment').forEach(select => {
+                const currentValue = select.value || 'Zephyr';
+                select.innerHTML = generateVoiceOptions(currentValue);
+            });
+        }
+
+        function autoResizeTextarea(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight) + 'px';
+        }
+
+        function addTextSegment() {
+            const textSegments = document.getElementById('text-segments');
+            const currentSegments = document.querySelectorAll('.text-segment');
+            const newIndex = currentSegments.length;
+            const defaultVoice = voiceSelect.value; // 取得全域語音選擇器的值
+            const segmentHtml = `
+                <div class="text-segment mb-3" data-index="${newIndex}">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">段落 ${newIndex + 1}</h6>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-secondary move-up-btn" onclick="moveSegmentUp(${newIndex})" title="上移">
+                                    ↑
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary move-down-btn" onclick="moveSegmentDown(${newIndex})" title="下移">
+                                    ↓
+                                </button>
+                                <button class="btn btn-sm btn-outline-primary" onclick="generateSingleSpeech(${newIndex})">
+                                    <span class="single-spinner spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                                    生成
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="removeTextSegment(${newIndex})">
+                                    刪除
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">                        <div class="mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="w-50">
+                                    <select class="form-select voice-select-segment">
+                                        ${generateVoiceOptions(defaultVoice)}
+                                    </select>
+                                </div>
+                                <div class="d-flex w-50 gap-2">
+                                    <select class="form-select interval-type-select"
+                                        onchange="toggleIntervalInput(this)">
+                                        <option value="default">預設間隔</option>
+                                        <option value="custom">自定義間隔（秒）</option>
+                                        <option value="none">無間隔</option>
+                                    </select>
+                                    <input type="number"
+                                        class="form-control segment-interval-input d-none" value="1.0"
+                                        min="0" max="5" step="0.1">
+                                </div>
+                            </div>
+                        </div>
+                            <textarea class="form-control p-2" rows="3" placeholder="請輸入要轉換為語音的文字..." oninput="autoResizeTextarea(this)"></textarea>
+                            <div class="audio-result d-none border-start border-end border-bottom"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            textSegments.insertAdjacentHTML('beforeend', segmentHtml);
+            // 讓新 textarea 立即自動調整高度
+            const newTextarea = textSegments.querySelector('.text-segment:last-child textarea');
+            autoResizeTextarea(newTextarea);
+            updateDeleteButtons();
+            updateMoveButtons();
+        }
+
+        function removeTextSegment(index) {
+            const segment = document.querySelector(`[data-index="${index}"]`);
+            if (segment) {
+                segment.remove();
+                renumberSegments();
+                updateDeleteButtons();
+                updateMoveButtons();
+            }
+        }
+
+        function renumberSegments() {
+            const segments = document.querySelectorAll('.text-segment');
+
+            segments.forEach((segment, index) => {
+                // 更新 data-index
+                segment.setAttribute('data-index', index);
+
+                // 更新段落標題
+                const title = segment.querySelector('.card-header h6');
+                title.textContent = `段落 ${index + 1}`;
+
+                // 更新生成按鈕的 onclick 屬性
+                const generateBtn = segment.querySelector('.btn-outline-primary');
+                generateBtn.setAttribute('onclick', `generateSingleSpeech(${index})`);
+
+                // 更新刪除按鈕的 onclick 屬性
+                const deleteBtn = segment.querySelector('.btn-outline-danger');
+                deleteBtn.setAttribute('onclick', `removeTextSegment(${index})`);
+
+                // 更新上移按鈕的 onclick 屬性
+                const moveUpBtn = segment.querySelector('.move-up-btn');
+                moveUpBtn.setAttribute('onclick', `moveSegmentUp(${index})`);
+
+                // 更新下移按鈕的 onclick 屬性
+                const moveDownBtn = segment.querySelector('.move-down-btn');
+                moveDownBtn.setAttribute('onclick', `moveSegmentDown(${index})`);
+            });
+        }
+
+        function updateDeleteButtons() {
+            const segments = document.querySelectorAll('.text-segment');
+            segments.forEach((segment, index) => {
+                const deleteBtn = segment.querySelector('.btn-outline-danger');
+                if (segments.length > 1) {
+                    deleteBtn.style.display = 'block';
+                } else {
+                    deleteBtn.style.display = 'none';
+                }
+            });
+        }
+
+        function moveSegmentUp(index) {
+            if (index <= 0) return; // 已經是第一個，無法上移
+
+            const segments = document.querySelectorAll('.text-segment');
+            const currentSegment = segments[index];
+            const previousSegment = segments[index - 1];
+
+            // 在前一個段落之前插入當前段落
+            previousSegment.parentNode.insertBefore(currentSegment, previousSegment);
+
+            // 重新編號所有段落
+            renumberSegments();
+            updateMoveButtons();
+            updateDeleteButtons();
+        }
+
+        function moveSegmentDown(index) {
+            const segments = document.querySelectorAll('.text-segment');
+            if (index >= segments.length - 1) return; // 已經是最後一個，無法下移
+
+            const currentSegment = segments[index];
+            const nextSegment = segments[index + 1];
+
+            // 在下一個段落之後插入當前段落
+            nextSegment.parentNode.insertBefore(currentSegment, nextSegment.nextSibling);
+
+            // 重新編號所有段落
+            renumberSegments();
+            updateMoveButtons();
+            updateDeleteButtons();
+        }
+
+        function updateMoveButtons() {
+            const segments = document.querySelectorAll('.text-segment');
+            segments.forEach((segment, index) => {
+                const moveUpBtn = segment.querySelector('.move-up-btn');
+                const moveDownBtn = segment.querySelector('.move-down-btn');
+
+                // 第一個段落不能上移
+                moveUpBtn.disabled = (index === 0);
+
+                // 最後一個段落不能下移
+                moveDownBtn.disabled = (index === segments.length - 1);
+
+                // 只有一個段落時，禁用所有移動按鈕
+                if (segments.length === 1) {
+                    moveUpBtn.disabled = true;
+                    moveDownBtn.disabled = true;
+                }
+            });
+        }
+
+        async function generateSingleSpeech(index) {
+            const segment = document.querySelector(`[data-index="${index}"]`);
+            const textarea = segment.querySelector('textarea');
+            const generateBtn = segment.querySelector('.btn-outline-primary');
+            const singleSpinner = segment.querySelector('.single-spinner');
+            const audioResultDiv = segment.querySelector('.audio-result');
+            const voiceSelectSegment = segment.querySelector('.voice-select-segment');
+
+            const text = textarea.value.trim();
+            if (!text) {
+                alert('請輸入文字');
+                return;
+            }
+
+            const voice = voiceSelectSegment.value;
+
+            generateBtn.disabled = true;
+            singleSpinner.classList.remove('d-none');
+            generateBtn.innerHTML = '<span class="single-spinner spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 生成中...';
+            audioResultDiv.classList.add('d-none');
+            audioResultDiv.innerHTML = '';
+
+            try {
+                const response = await fetch('/generate-speech', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text, voice: voice }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || '伺服器發生未知錯誤');
+                }
+
+                const audioUrl = data.audio_url;
+                const audioPlayer = document.createElement('audio');
+                audioPlayer.controls = true;
+                audioPlayer.src = audioUrl;
+                audioPlayer.classList.add('w-100');
+                audioResultDiv.appendChild(audioPlayer);
+                audioResultDiv.classList.remove('d-none');
+            } catch (error) {
+                console.error('Error:', error);
+                audioResultDiv.innerHTML = `<div class="alert alert-danger">錯誤：${error.message}</div>`;
+                audioResultDiv.classList.remove('d-none');
+            } finally {
+                generateBtn.disabled = false;
+                singleSpinner.classList.add('d-none');
+                generateBtn.innerHTML = '<span class="single-spinner spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span> 生成';
+            }
+        }
+
+        async function generateAllSpeech() {
+            const segments = document.querySelectorAll('.text-segment');
+            const speechData = [];
+
+            segments.forEach(segment => {
+                const textarea = segment.querySelector('textarea');
+                const voiceSelectSegment = segment.querySelector('.voice-select-segment');
+                const text = textarea.value.trim();
+                if (text) {
+                    speechData.push({
+                        text: text,
+                        voice: voiceSelectSegment.value
+                    });
+                }
+            });
+
+            if (speechData.length === 0) {
+                alert('請至少輸入一段文字');
+                return;
+            }
+
+            generateAllBtn.disabled = true;
+            spinner.classList.remove('d-none');
+            btnText.innerText = '生成中...';
+
+            // 清除所有音訊結果
+            segments.forEach(segment => {
+                const audioResultDiv = segment.querySelector('.audio-result');
+                audioResultDiv.classList.add('d-none');
+                audioResultDiv.innerHTML = '';
+            });
+
+            try {
+                const response = await fetch('/generate-multiple-speech', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ speech_data: speechData }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || '伺服器發生未知錯誤');
+                }
+
+                // 顯示生成的音訊
+                data.audio_urls.forEach((audioUrl, index) => {
+                    if (audioUrl && index < segments.length) {
+                        const segment = segments[index];
+                        const audioResultDiv = segment.querySelector('.audio-result');
+
+                        if (audioUrl.startsWith('error:')) {
+                            audioResultDiv.innerHTML = `<div class="alert alert-danger">錯誤：${audioUrl.substring(6)}</div>`;
+                        } else {
+                            const audioPlayer = document.createElement('audio');
+                            audioPlayer.controls = true;
+                            audioPlayer.src = audioUrl;
+                            audioPlayer.classList.add('w-100');
+                            audioResultDiv.appendChild(audioPlayer);
+                        }
+                        audioResultDiv.classList.remove('d-none');
+                    }
+                });
+            } catch (error) {
+                console.error('Error:', error);
+                alert(`錯誤：${error.message}`);
+            } finally {
+                generateAllBtn.disabled = false;
+                spinner.classList.add('d-none');
+                btnText.innerText = '生成全部';
+            }
+        }
+
+        // 播放全部功能
+        function togglePlayAll() {
+            if (isPlaying) {
+                stopPlayAll();
+            } else {
+                startPlayAll();
+            }
+        }
+
+        function startPlayAll() {
+            const segments = document.querySelectorAll('.text-segment');
+            const availableSegments = [];
+
+            // 檢查所有語音段落
+            segments.forEach((segment, index) => {
+                const audioPlayer = segment.querySelector('audio');
+                if (audioPlayer && audioPlayer.src) {
+                    availableSegments.push(index);
+                }
+            });
+
+            if (availableSegments.length === 0) {
+                alert('沒有可播放的音訊檔案，請先生成語音');
+                return;
+            }
+
+            isPlaying = true;
+            currentPlayingIndex = 0;
+            updatePlayButton();
+
+            // 停止所有正在播放的音訊
+            stopAllAudio();
+
+            // 開始播放第一個音訊
+            playSegmentAtIndex(availableSegments[currentPlayingIndex], availableSegments);
+        }
+
+        function stopPlayAll() {
+            isPlaying = false;
+            currentPlayingIndex = 0;
+
+            // 清除計時器
+            if (playTimeout) {
+                clearTimeout(playTimeout);
+                playTimeout = null;
+            }
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+
+            // 停止所有音訊
+            stopAllAudio();
+
+            // 移除高亮顯示
+            document.querySelectorAll('.text-segment').forEach(segment => {
+                segment.classList.remove('playing-segment');
+            });
+
+            updatePlayButton();
+            clearCountdownDisplay();
+        }
+
+        function playSegmentAtIndex(segmentIndex, availableSegments) {
+            if (!isPlaying) return;
+
+            const segments = document.querySelectorAll('.text-segment');
+            const segment = segments[segmentIndex];
+            const audioPlayer = segment.querySelector('audio');
+
+            if (!audioPlayer || !audioPlayer.src) {
+                // 跳到下一個
+                playNextSegment(availableSegments);
+                return;
+            }
+
+            // 移除之前的高亮
+            document.querySelectorAll('.text-segment').forEach(s => {
+                s.classList.remove('playing-segment');
+            });
+
+            // 高亮當前播放的段落
+            segment.classList.add('playing-segment');
+
+            // 播放音訊
+            audioPlayer.currentTime = 0;
+            audioPlayer.play().catch(e => {
+                console.error('播放失敗:', e);
+                playNextSegment(availableSegments);
+            });
+
+            // 監聽播放結束事件
+            audioPlayer.onended = () => {
+                if (isPlaying) {
+                    playNextSegment(availableSegments);
+                }
+            };
+
+            // 監聽播放錯誤事件
+            audioPlayer.onerror = () => {
+                console.error('音訊播放錯誤');
+                if (isPlaying) {
+                    playNextSegment(availableSegments);
+                }
+            };
+        }
+
+        function playNextSegment(availableSegments) {
+            if (!isPlaying) return;
+
+            currentPlayingIndex++;
+
+            if (currentPlayingIndex >= availableSegments.length) {
+                // 播放完成
+                finishPlayAll();
+                return;
+            }
+
+            // 取得前一個段落的間隔設定
+            const previousSegmentIndex = availableSegments[currentPlayingIndex - 1];
+            const segments = document.querySelectorAll('.text-segment');
+            const previousSegment = segments[previousSegmentIndex];
+
+            // 讀取間隔設定
+            const intervalTypeSelect = previousSegment.querySelector('.interval-type-select');
+            const intervalInput = previousSegment.querySelector('.segment-interval-input');
+            const intervalType = intervalTypeSelect.value;
+
+            let intervalSeconds = 0;
+
+            if (intervalType === 'default') {
+                intervalSeconds = 0.5; // 預設間隔
+            } else if (intervalType === 'custom') {
+                intervalSeconds = parseFloat(intervalInput.value) || 0;
+            } else if (intervalType === 'none') {
+                intervalSeconds = 0;
+            }
+
+            if (intervalSeconds > 0) {
+                // 顯示倒數並等待
+                showCountdown(intervalSeconds, () => {
+                    if (isPlaying) {
+                        playSegmentAtIndex(availableSegments[currentPlayingIndex], availableSegments);
+                    }
+                });
+            } else {
+                // 立即播放下一個
+                playSegmentAtIndex(availableSegments[currentPlayingIndex], availableSegments);
+            }
+        }
+
+        function showCountdown(seconds, callback) {
+            let remainingTime = seconds;
+
+            const updateCountdown = () => {
+                if (!isPlaying) return;
+
+                const segments = document.querySelectorAll('.text-segment');
+                const nextIndex = currentPlayingIndex < segments.length ? currentPlayingIndex : segments.length - 1;
+
+                if (segments[nextIndex]) {
+                    const segment = segments[nextIndex];
+                    const countdownDiv = segment.querySelector('.countdown-display') || createCountdownDisplay(segment);
+                    countdownDiv.innerHTML = `<small class="text-primary">倒數 ${remainingTime.toFixed(1)} 秒後開始播放</small>`;
+                    countdownDiv.classList.remove('d-none');
+                }
+
+                remainingTime -= 0.1;
+
+                if (remainingTime <= 0) {
+                    clearInterval(countdownInterval);
+                    clearCountdownDisplay();
+                    callback();
+                }
+            };
+
+            countdownInterval = setInterval(updateCountdown, 100);
+        }
+
+        function createCountdownDisplay(segment) {
+            const countdownDiv = document.createElement('div');
+            countdownDiv.className = 'countdown-display text-center mt-2';
+            const cardBody = segment.querySelector('.card-body');
+            cardBody.appendChild(countdownDiv);
+            return countdownDiv;
+        }
+
+        function clearCountdownDisplay() {
+            document.querySelectorAll('.countdown-display').forEach(div => {
+                div.classList.add('d-none');
+                div.innerHTML = '';
+            });
+        }
+
+        function finishPlayAll() {
+            isPlaying = false;
+
+            // 移除高亮顯示
+            document.querySelectorAll('.text-segment').forEach(segment => {
+                segment.classList.remove('playing-segment');
+            });
+
+            updatePlayButton();
+            clearCountdownDisplay();
+
+            // 顯示完成訊息
+            alert('全部播放完成！');
+        }
+
+        function stopAllAudio() {
+            document.querySelectorAll('audio').forEach(audio => {
+                audio.pause();
+                audio.currentTime = 0;
+            });
+        }
+
+        function updatePlayButton() {
+            if (isPlaying) {
+                playSpinner.classList.remove('d-none');
+                playBtnText.textContent = '停止播放';
+                playAllBtn.className = 'btn btn-warning';
+            } else {
+                playSpinner.classList.add('d-none');
+                playBtnText.textContent = '播放全部';
+                playAllBtn.className = 'btn btn-success';
+            }
+        }
+
+        // 當全域語音選擇器改變時，詢問是否要套用到所有段落
+        voiceSelect.addEventListener('change', function () {
+            const segments = document.querySelectorAll('.text-segment');
+            if (segments.length > 0) {
+                if (confirm('是否要將此語音設定套用到所有現有段落？')) {
+                    setAllSegmentsVoice(this.value);
+                }
+            }
+        });
+
+        // 批量設定所有段落的語音
+        function setAllSegmentsVoice(voice) {
+            const segments = document.querySelectorAll('.text-segment');
+            segments.forEach(segment => {
+                const voiceSelectSegment = segment.querySelector('.voice-select-segment');
+                voiceSelectSegment.value = voice;
+            });
+        }
+
+        // 初始化刪除按鈕顯示狀態
+        updateDeleteButtons();
+        updateMoveButtons();
+
+        // 初始化時讓現有 textarea 支援自動高度
+        window.addEventListener('DOMContentLoaded', function () {
+            // 初始化聲音選擇器
+            initializeVoiceSelectors();
+
+            document.querySelectorAll('textarea.form-control').forEach(t => {
+                t.setAttribute('oninput', 'autoResizeTextarea(this)');
+                autoResizeTextarea(t);
+            });
+        });
+
+        function toggleIntervalInput(selectElement) {
+            const segment = selectElement.closest('.text-segment');
+            const intervalInput = segment.querySelector('.segment-interval-input');
+            const unitText = segment.querySelector('.interval-unit-text');
+
+            if (selectElement.value === 'custom') {
+                intervalInput.classList.remove('d-none');
+                unitText.classList.remove('d-none');
+            } else {
+                intervalInput.classList.add('d-none');
+                unitText.classList.add('d-none');
+            }
+        }
+
+        // 匯出合併音頻功能
+        async function exportCombinedAudio() {
+            const segments = document.querySelectorAll('.text-segment');
+            const audioData = [];
+
+            // 收集所有已生成的音頻資訊
+            segments.forEach((segment, index) => {
+                const audioPlayer = segment.querySelector('audio');
+                if (audioPlayer && audioPlayer.src) {
+                    const intervalTypeSelect = segment.querySelector('.interval-type-select');
+                    const intervalInput = segment.querySelector('.segment-interval-input');
+                    const intervalType = intervalTypeSelect.value;
+
+                    let intervalSeconds = 0;
+                    if (intervalType === 'default') {
+                        intervalSeconds = 0.5;
+                    } else if (intervalType === 'custom') {
+                        intervalSeconds = parseFloat(intervalInput.value) || 0;
+                    } else if (intervalType === 'none') {
+                        intervalSeconds = 0;
+                    }
+
+                    audioData.push({
+                        audio_url: audioPlayer.src,
+                        interval_seconds: intervalSeconds,
+                        segment_index: index
+                    });
+                }
+            });
+
+            if (audioData.length === 0) {
+                alert('沒有可匯出的音頻檔案，請先生成語音');
+                return;
+            }
+
+            // 更新按鈕狀態
+            exportBtn.disabled = true;
+            exportSpinner.classList.remove('d-none');
+            exportBtnText.textContent = '匯出中...';
+
+            try {
+                const response = await fetch('/export-combined-audio', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ audio_data: audioData }),
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || '伺服器發生未知錯誤');
+                }
+
+                // 下載檔案
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = `合併音頻_${new Date().toISOString().slice(0, 19).replace(/[:]/g, '-')}.wav`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                alert('音頻匯出成功！');
+            } catch (error) {
+                console.error('匯出錯誤:', error);
+                alert(`匯出失敗：${error.message}`);
+            } finally {
+                // 恢復按鈕狀態
+                exportBtn.disabled = false;
+                exportSpinner.classList.add('d-none');
+                exportBtnText.textContent = '匯出合併音頻';
+            }
+        }
+    </script>
+</body>
+
+</html>
