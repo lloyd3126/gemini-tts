@@ -55,6 +55,10 @@
         .btn-fixed-width-delete {
             min-width: 80px;
         }
+
+        .btn-fixed-width-play-from {
+            min-width: 80px;
+        }
     </style>
 </head>
 
@@ -118,6 +122,10 @@
                                                 <span class="single-spinner spinner-border spinner-border-sm d-none"
                                                     role="status" aria-hidden="true"></span>
                                                 生成語音
+                                            </button>
+                                            <button class="btn btn-sm btn-success btn-fixed-width-play-from"
+                                                onclick="playFromSegment(0)">
+                                                自此播放
                                             </button>
                                             <button class="btn btn-sm btn-danger btn-fixed-width-delete"
                                                 onclick="removeTextSegment(0)">
@@ -264,6 +272,9 @@
                                     <span class="single-spinner spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
                                     生成語音
                                 </button>
+                                <button class="btn btn-sm btn-success btn-fixed-width-play-from" onclick="playFromSegment(${newIndex})">
+                                    自此播放
+                                </button>
                                 <button class="btn btn-sm btn-danger btn-fixed-width-delete" onclick="removeTextSegment(${newIndex})">
                                     刪除段落
                                 </button>
@@ -345,6 +356,9 @@
                                     <span class="single-spinner spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
                                     生成語音
                                 </button>
+                                <button class="btn btn-sm btn-success btn-fixed-width-play-from" onclick="playFromSegment(${newIndex})">
+                                    自此播放
+                                </button>
                                 <button class="btn btn-sm btn-danger btn-fixed-width-delete" onclick="removeTextSegment(${newIndex})">
                                     刪除段落
                                 </button>
@@ -408,6 +422,12 @@
                 // 更新生成按鈕的 onclick 屬性
                 const generateBtn = segment.querySelector('.btn-fixed-width-generate');
                 generateBtn.setAttribute('onclick', `generateSingleSpeech(${index})`);
+
+                // 更新自此播放按鈕的 onclick 屬性
+                const playFromBtn = segment.querySelector('.btn-fixed-width-play-from');
+                if (playFromBtn) {
+                    playFromBtn.setAttribute('onclick', `playFromSegment(${index})`);
+                }
 
                 // 更新新增按鈕的 onclick 屬性
                 const addBtn = segment.querySelector('.btn-fixed-width-add');
@@ -629,31 +649,45 @@
             }
         }
 
+        // 從指定段落開始播放
+        function playFromSegment(startIndex) {
+            if (isPlaying) {
+                stopPlayAll();
+            }
+            startPlayAllFrom(startIndex);
+        }
+
         function startPlayAll() {
+            startPlayAllFrom(0);
+        }
+
+        function startPlayAllFrom(startIndex) {
             const segments = document.querySelectorAll('.text-segment');
             const availableSegments = [];
 
-            // 檢查所有語音段落
+            // 檢查從指定索引開始的所有語音段落
             segments.forEach((segment, index) => {
-                const audioPlayer = segment.querySelector('audio');
-                if (audioPlayer && audioPlayer.src) {
-                    availableSegments.push(index);
+                if (index >= startIndex) {
+                    const audioPlayer = segment.querySelector('audio');
+                    if (audioPlayer && audioPlayer.src) {
+                        availableSegments.push(index);
+                    }
                 }
             });
 
             if (availableSegments.length === 0) {
-                alert('沒有可播放的音訊檔案，請先生成語音');
+                alert('從此段落開始沒有可播放的音訊檔案，請先生成語音');
                 return;
             }
 
             isPlaying = true;
-            currentPlayingIndex = 0;
+            currentPlayingIndex = 0; // 重置為可播放段落列表的第一個
             updatePlayButton();
 
             // 停止所有正在播放的音訊
             stopAllAudio();
 
-            // 開始播放第一個音訊
+            // 開始播放第一個可播放的音訊
             playSegmentAtIndex(availableSegments[currentPlayingIndex], availableSegments);
         }
 
