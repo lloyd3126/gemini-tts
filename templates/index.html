@@ -793,31 +793,31 @@
             }
 
             if (intervalSeconds > 0) {
-                // 顯示倒數並等待
+                // 顯示倒數並等待，傳入剛播放完畢的段落索引
+                const currentSegmentIndex = availableSegments[currentPlayingIndex - 1];
                 showCountdown(intervalSeconds, () => {
                     if (isPlaying) {
                         playSegmentAtIndex(availableSegments[currentPlayingIndex], availableSegments);
                     }
-                });
+                }, currentSegmentIndex);
             } else {
                 // 立即播放下一個
                 playSegmentAtIndex(availableSegments[currentPlayingIndex], availableSegments);
             }
         }
 
-        function showCountdown(seconds, callback) {
+        function showCountdown(seconds, callback, currentSegmentIndex) {
             let remainingTime = seconds;
 
             const updateCountdown = () => {
                 if (!isPlaying) return;
 
                 const segments = document.querySelectorAll('.text-segment');
-                const nextIndex = currentPlayingIndex < segments.length ? currentPlayingIndex : segments.length - 1;
 
-                if (segments[nextIndex]) {
-                    const segment = segments[nextIndex];
+                if (currentSegmentIndex !== undefined && segments[currentSegmentIndex]) {
+                    const segment = segments[currentSegmentIndex];
                     const countdownDiv = segment.querySelector('.countdown-display') || createCountdownDisplay(segment);
-                    countdownDiv.innerHTML = `<small class="text-primary">倒數 ${remainingTime.toFixed(1)} 秒後開始播放</small>`;
+                    countdownDiv.innerHTML = `<small class="text-primary">倒數 ${remainingTime.toFixed(1)} 秒後播放下一段</small>`;
                     countdownDiv.classList.remove('d-none');
                 }
 
