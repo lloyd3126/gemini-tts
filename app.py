@@ -107,6 +107,7 @@ def combine_wav_files_with_pydub(audio_files_with_intervals, output_path):
     """
     使用 pydub 合併 WAV 檔案
     audio_files_with_intervals: [(file_path, interval_seconds), ...]
+    間隔邏輯：每個音頻的 interval_seconds 控制該音頻播放完後的間隔
     """
     combined_audio = None
 
@@ -117,15 +118,15 @@ def combine_wav_files_with_pydub(audio_files_with_intervals, output_path):
         if combined_audio is None:
             combined_audio = current_audio
         else:
-            # 添加間隔（如果需要）
-            if interval_seconds > 0:
-                # 生成靜音片段（pydub 使用毫秒）
-                silence = AudioSegment.silent(
-                    duration=int(interval_seconds * 1000))
-                combined_audio = combined_audio + silence
-
             # 合併音頻
             combined_audio = combined_audio + current_audio
+
+        # 添加間隔（在當前音頻後面，除了最後一個檔案）
+        if i < len(audio_files_with_intervals) - 1 and interval_seconds > 0:
+            # 生成靜音片段（pydub 使用毫秒）
+            silence = AudioSegment.silent(
+                duration=int(interval_seconds * 1000))
+            combined_audio = combined_audio + silence
 
     # 匯出合併後的音頻
     combined_audio.export(output_path, format="wav")

@@ -298,7 +298,6 @@
                                         <input type="number"
                                             class="form-control segment-interval-input d-none" value="1.0"
                                             min="0" max="5" step="0.1">
-                                        <span class="interval-unit-text d-none">秒</span>
                                     </div>
                                 </div>
                             </div>
@@ -939,6 +938,7 @@
             segments.forEach((segment, index) => {
                 const audioPlayer = segment.querySelector('audio');
                 if (audioPlayer && audioPlayer.src) {
+                    // 取得當前段落的間隔設定（控制該段落播放完後的間隔）
                     const intervalTypeSelect = segment.querySelector('.interval-type-select');
                     const intervalInput = segment.querySelector('.segment-interval-input');
                     const intervalType = intervalTypeSelect.value;
