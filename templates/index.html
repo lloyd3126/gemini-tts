@@ -18,7 +18,6 @@
             min-height: 48px;
             max-height: 300px;
             transition: height 0.1s;
-            border-radius: 0;
         }
 
         .card {
@@ -26,8 +25,8 @@
         }
 
         .audio-result {
-            height: 55px;
             background-color: #f1f3f4;
+            border-radius: var(--bs-border-radius);
         }
 
         .playing-segment {
@@ -41,10 +40,20 @@
             gap: 10px;
         }
 
-
-
         .segment-interval-input {
             width: 80px;
+        }
+
+        .btn-fixed-width-generate {
+            min-width: 80px;
+        }
+
+        .btn-fixed-width-add {
+            min-width: 80px;
+        }
+
+        .btn-fixed-width-delete {
+            min-width: 80px;
         }
     </style>
 </head>
@@ -61,31 +70,26 @@
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
                                         <h5>多段文字語音生成</h5>
-                                        <small class="text-muted">預設語音：新增段落時的預設語音設定</small>
                                     </div>
                                     <div class="d-flex gap-2">
-                                        <select id="voice-select" class="form-select" style="width: 150px;">
+                                        <select id="voice-select" class="form-select " style="width: 300px;">
                                             <!-- 選項將由JavaScript動態生成 -->
                                         </select>
-                                        <button id="add-segment-btn" class="btn btn-outline-secondary"
-                                            onclick="addTextSegment()">
-                                            新增段落
-                                        </button>
-                                        <button id="generate-all-btn" class="btn btn-primary"
+                                        <button id="generate-all-btn" class="btn btn-dark"
                                             onclick="generateAllSpeech()">
                                             <span id="spinner" class="spinner-border spinner-border-sm d-none"
                                                 role="status" aria-hidden="true"></span>
                                             <span id="btn-text">生成全部</span>
                                         </button>
-                                        <button id="play-all-btn" class="btn btn-success" onclick="togglePlayAll()">
+                                        <button id="play-all-btn" class="btn btn-dark" onclick="togglePlayAll()">
                                             <span id="play-spinner" class="spinner-border spinner-border-sm d-none"
                                                 role="status" aria-hidden="true"></span>
                                             <span id="play-btn-text">播放全部</span>
                                         </button>
-                                        <button id="export-btn" class="btn btn-info" onclick="exportCombinedAudio()">
+                                        <button id="export-btn" class="btn btn-dark" onclick="exportCombinedAudio()">
                                             <span id="export-spinner" class="spinner-border spinner-border-sm d-none"
                                                 role="status" aria-hidden="true"></span>
-                                            <span id="export-btn-text">匯出合併音頻</span>
+                                            <span id="export-btn-text">匯出音頻</span>
                                         </button>
                                     </div>
                                 </div>
@@ -97,23 +101,27 @@
                                     <div class="card-header d-flex justify-content-between align-items-center">
                                         <h6 class="mb-0">段落 1</h6>
                                         <div class="d-flex gap-2">
-                                            <button class="btn btn-sm btn-outline-secondary move-up-btn"
-                                                onclick="moveSegmentUp(0)" title="上移">
+                                            <button class="btn btn-sm btn-dark move-up-btn" onclick="moveSegmentUp(0)"
+                                                title="上移">
                                                 ↑
                                             </button>
-                                            <button class="btn btn-sm btn-outline-secondary move-down-btn"
+                                            <button class="btn btn-sm btn-dark move-down-btn"
                                                 onclick="moveSegmentDown(0)" title="下移">
                                                 ↓
                                             </button>
-                                            <button class="btn btn-sm btn-outline-primary"
+                                            <button class="btn btn-sm btn-dark btn-fixed-width-add"
+                                                onclick="addTextSegmentAfter(0)" title="在此段落後新增">
+                                                新增段落
+                                            </button>
+                                            <button class="btn btn-sm btn-dark btn-fixed-width-generate"
                                                 onclick="generateSingleSpeech(0)">
                                                 <span class="single-spinner spinner-border spinner-border-sm d-none"
                                                     role="status" aria-hidden="true"></span>
-                                                生成
+                                                生成語音
                                             </button>
-                                            <button class="btn btn-sm btn-outline-danger" onclick="removeTextSegment(0)"
-                                                style="display: none;">
-                                                刪除
+                                            <button class="btn btn-sm btn-danger btn-fixed-width-delete"
+                                                onclick="removeTextSegment(0)">
+                                                刪除段落
                                             </button>
                                         </div>
                                     </div>
@@ -140,7 +148,7 @@
                                         </div>
                                         <textarea class="form-control p-2" rows="3" placeholder="請輸入要轉換為語音的文字..."
                                             oninput="autoResizeTextarea(this)">今天天氣真好</textarea>
-                                        <div class="audio-result d-none border-start border-end border-bottom"></div>
+                                        <div class="audio-result d-none border mt-2"></div>
                                     </div>
                                 </div>
                             </div>
@@ -231,6 +239,88 @@
             textarea.style.height = (textarea.scrollHeight) + 'px';
         }
 
+        function addTextSegmentAfter(afterIndex) {
+            const textSegments = document.getElementById('text-segments');
+            const currentSegments = document.querySelectorAll('.text-segment');
+            const newIndex = afterIndex + 1;
+            const defaultVoice = voiceSelect.value; // 取得全域語音選擇器的值
+
+            const segmentHtml = `
+                <div class="text-segment mb-3" data-index="${newIndex}">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">段落 ${newIndex + 1}</h6>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-dark move-up-btn" onclick="moveSegmentUp(${newIndex})" title="上移">
+                                    ↑
+                                </button>
+                                <button class="btn btn-sm btn-dark move-down-btn" onclick="moveSegmentDown(${newIndex})" title="下移">
+                                    ↓
+                                </button>
+                                <button class="btn btn-sm btn-dark btn-fixed-width-add" onclick="addTextSegmentAfter(${newIndex})" title="在此段落後新增">
+                                    新增段落
+                                </button>
+                                <button class="btn btn-sm btn-dark btn-fixed-width-generate" onclick="generateSingleSpeech(${newIndex})">
+                                    <span class="single-spinner spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                                    生成語音
+                                </button>
+                                <button class="btn btn-sm btn-danger btn-fixed-width-delete" onclick="removeTextSegment(${newIndex})">
+                                    刪除段落
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="w-50">
+                                        <select class="form-select voice-select-segment">
+                                            ${generateVoiceOptions(defaultVoice)}
+                                        </select>
+                                    </div>
+                                    <div class="d-flex w-50 gap-2">
+                                        <select class="form-select interval-type-select"
+                                            onchange="toggleIntervalInput(this)">
+                                            <option value="default">預設間隔</option>
+                                            <option value="custom">自定義間隔（秒）</option>
+                                            <option value="none">無間隔</option>
+                                        </select>
+                                        <input type="number"
+                                            class="form-control segment-interval-input d-none" value="1.0"
+                                            min="0" max="5" step="0.1">
+                                        <span class="interval-unit-text d-none">秒</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <textarea class="form-control p-2" rows="3" placeholder="請輸入要轉換為語音的文字..." oninput="autoResizeTextarea(this)"></textarea>
+                            <div class="audio-result d-none border-start border-end border-bottom"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // 找到要插入的位置（在 afterIndex 段落之後）
+            const targetSegment = document.querySelector(`[data-index="${afterIndex}"]`);
+            if (targetSegment) {
+                targetSegment.insertAdjacentHTML('afterend', segmentHtml);
+            } else {
+                // 如果找不到目標段落，就新增到最後
+                textSegments.insertAdjacentHTML('beforeend', segmentHtml);
+            }
+
+            // 重新編號所有段落
+            renumberSegments();
+
+            // 讓新 textarea 立即自動調整高度
+            const newTextarea = document.querySelector(`[data-index="${newIndex}"] textarea`);
+            if (newTextarea) {
+                autoResizeTextarea(newTextarea);
+            }
+
+            updateDeleteButtons();
+            updateMoveButtons();
+        }
+
+        // 保留原有的 addTextSegment 函數作為備用（在最後新增）
         function addTextSegment() {
             const textSegments = document.getElementById('text-segments');
             const currentSegments = document.querySelectorAll('.text-segment');
@@ -242,18 +332,21 @@
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h6 class="mb-0">段落 ${newIndex + 1}</h6>
                             <div class="d-flex gap-2">
-                                <button class="btn btn-sm btn-outline-secondary move-up-btn" onclick="moveSegmentUp(${newIndex})" title="上移">
+                                <button class="btn btn-sm btn-dark move-up-btn" onclick="moveSegmentUp(${newIndex})" title="上移">
                                     ↑
                                 </button>
-                                <button class="btn btn-sm btn-outline-secondary move-down-btn" onclick="moveSegmentDown(${newIndex})" title="下移">
+                                <button class="btn btn-sm btn-dark move-down-btn" onclick="moveSegmentDown(${newIndex})" title="下移">
                                     ↓
                                 </button>
-                                <button class="btn btn-sm btn-outline-primary" onclick="generateSingleSpeech(${newIndex})">
-                                    <span class="single-spinner spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
-                                    生成
+                                <button class="btn btn-sm btn-dark btn-fixed-width-add" onclick="addTextSegmentAfter(${newIndex})" title="在此段落後新增">
+                                    新增段落
                                 </button>
-                                <button class="btn btn-sm btn-outline-danger" onclick="removeTextSegment(${newIndex})">
-                                    刪除
+                                <button class="btn btn-sm btn-dark btn-fixed-width-generate" onclick="generateSingleSpeech(${newIndex})">
+                                    <span class="single-spinner spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                                    生成語音
+                                </button>
+                                <button class="btn btn-sm btn-danger btn-fixed-width-delete" onclick="removeTextSegment(${newIndex})">
+                                    刪除段落
                                 </button>
                             </div>
                         </div>
@@ -313,11 +406,15 @@
                 title.textContent = `段落 ${index + 1}`;
 
                 // 更新生成按鈕的 onclick 屬性
-                const generateBtn = segment.querySelector('.btn-outline-primary');
+                const generateBtn = segment.querySelector('.btn-fixed-width-generate');
                 generateBtn.setAttribute('onclick', `generateSingleSpeech(${index})`);
 
+                // 更新新增按鈕的 onclick 屬性
+                const addBtn = segment.querySelector('.btn-fixed-width-add');
+                addBtn.setAttribute('onclick', `addTextSegmentAfter(${index})`);
+
                 // 更新刪除按鈕的 onclick 屬性
-                const deleteBtn = segment.querySelector('.btn-outline-danger');
+                const deleteBtn = segment.querySelector('.btn-fixed-width-delete');
                 deleteBtn.setAttribute('onclick', `removeTextSegment(${index})`);
 
                 // 更新上移按鈕的 onclick 屬性
@@ -333,11 +430,11 @@
         function updateDeleteButtons() {
             const segments = document.querySelectorAll('.text-segment');
             segments.forEach((segment, index) => {
-                const deleteBtn = segment.querySelector('.btn-outline-danger');
+                const deleteBtn = segment.querySelector('.btn-fixed-width-delete');
                 if (segments.length > 1) {
-                    deleteBtn.style.display = 'block';
+                    deleteBtn.disabled = false;
                 } else {
-                    deleteBtn.style.display = 'none';
+                    deleteBtn.disabled = true;
                 }
             });
         }
@@ -397,7 +494,7 @@
         async function generateSingleSpeech(index) {
             const segment = document.querySelector(`[data-index="${index}"]`);
             const textarea = segment.querySelector('textarea');
-            const generateBtn = segment.querySelector('.btn-outline-primary');
+            const generateBtn = segment.querySelector('.btn-fixed-width-generate');
             const singleSpinner = segment.querySelector('.single-spinner');
             const audioResultDiv = segment.querySelector('.audio-result');
             const voiceSelectSegment = segment.querySelector('.voice-select-segment');
@@ -412,8 +509,9 @@
 
             generateBtn.disabled = true;
             singleSpinner.classList.remove('d-none');
-            generateBtn.innerHTML = '<span class="single-spinner spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 生成中...';
+            generateBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
             audioResultDiv.classList.add('d-none');
+            audioResultDiv.classList.remove('d-flex');
             audioResultDiv.innerHTML = '';
 
             try {
@@ -436,14 +534,15 @@
                 audioPlayer.classList.add('w-100');
                 audioResultDiv.appendChild(audioPlayer);
                 audioResultDiv.classList.remove('d-none');
+                audioResultDiv.classList.add('d-flex');
             } catch (error) {
                 console.error('Error:', error);
                 audioResultDiv.innerHTML = `<div class="alert alert-danger">錯誤：${error.message}</div>`;
+                audioResultDiv.classList.add('d-flex');
                 audioResultDiv.classList.remove('d-none');
             } finally {
                 generateBtn.disabled = false;
-                singleSpinner.classList.add('d-none');
-                generateBtn.innerHTML = '<span class="single-spinner spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span> 生成';
+                generateBtn.innerHTML = '<span class="single-spinner spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>生成語音';
             }
         }
 
@@ -470,7 +569,7 @@
 
             generateAllBtn.disabled = true;
             spinner.classList.remove('d-none');
-            btnText.innerText = '生成中...';
+            btnText.innerText = '';
 
             // 清除所有音訊結果
             segments.forEach(segment => {
@@ -508,6 +607,7 @@
                             audioResultDiv.appendChild(audioPlayer);
                         }
                         audioResultDiv.classList.remove('d-none');
+                        audioResultDiv.classList.add('d-flex');
                     }
                 });
             } catch (error) {
@@ -740,11 +840,11 @@
             if (isPlaying) {
                 playSpinner.classList.remove('d-none');
                 playBtnText.textContent = '停止播放';
-                playAllBtn.className = 'btn btn-warning';
+                playAllBtn.className = 'btn btn-dark';
             } else {
                 playSpinner.classList.add('d-none');
                 playBtnText.textContent = '播放全部';
-                playAllBtn.className = 'btn btn-success';
+                playAllBtn.className = 'btn btn-dark';
             }
         }
 
@@ -868,7 +968,7 @@
                 // 恢復按鈕狀態
                 exportBtn.disabled = false;
                 exportSpinner.classList.add('d-none');
-                exportBtnText.textContent = '匯出合併音頻';
+                exportBtnText.textContent = '匯出音頻';
             }
         }
     </script>
