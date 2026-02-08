@@ -83,17 +83,17 @@
                                             onclick="generateAllSpeech()">
                                             <span id="spinner" class="spinner-border spinner-border-sm d-none"
                                                 role="status" aria-hidden="true"></span>
-                                            <span id="btn-text">生成全部</span>
+                                            <span id="btn-text">全部生成</span>
                                         </button>
                                         <button id="play-all-btn" class="btn btn-dark" onclick="togglePlayAll()">
                                             <span id="play-spinner" class="spinner-border spinner-border-sm d-none"
                                                 role="status" aria-hidden="true"></span>
-                                            <span id="play-btn-text">播放全部</span>
+                                            <span id="play-btn-text">從頭播放</span>
                                         </button>
                                         <button id="export-btn" class="btn btn-dark" onclick="exportCombinedAudio()">
                                             <span id="export-spinner" class="spinner-border spinner-border-sm d-none"
                                                 role="status" aria-hidden="true"></span>
-                                            <span id="export-btn-text">匯出音頻</span>
+                                            <span id="export-btn-text">匯出成果</span>
                                         </button>
                                     </div>
                                 </div>
@@ -635,7 +635,7 @@
             } finally {
                 generateAllBtn.disabled = false;
                 spinner.classList.add('d-none');
-                btnText.innerText = '生成全部';
+                btnText.innerText = '全部生成';
             }
         }
 
@@ -968,7 +968,7 @@
             // 更新按鈕狀態
             exportBtn.disabled = true;
             exportSpinner.classList.remove('d-none');
-            exportBtnText.textContent = '匯出中...';
+            exportBtnText.textContent = '';
 
             try {
                 const response = await fetch('/export-combined-audio', {
@@ -1002,7 +1002,7 @@
                 // 恢復按鈕狀態
                 exportBtn.disabled = false;
                 exportSpinner.classList.add('d-none');
-                exportBtnText.textContent = '匯出音頻';
+                exportBtnText.textContent = '匯出成果';
             }
         }
     </script>

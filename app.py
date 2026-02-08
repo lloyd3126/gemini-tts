@@ -23,7 +23,7 @@ client = genai.Client(
 def text_to_speech(text: str, voice: str = 'Zephyr') -> str | None:
     try:
         response = client.models.generate_content(
-            model="gemini-2.5-flash-preview-tts",
+            model="gemini-2.5-pro-preview-tts",
             contents=f"Read aloud in a warm and friendly tone:\n{text}",
             config=types.GenerateContentConfig(
                 response_modalities=["AUDIO"],
@@ -220,4 +220,4 @@ def export_combined_audio():
 
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(debug=True, port=5631)
